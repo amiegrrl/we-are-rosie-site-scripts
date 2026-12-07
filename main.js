@@ -23575,6 +23575,13 @@
           restoreFlipToSaved() {
             let st$1 = this.getFlipST(),
               scrollManager = window.app?.scrollManager;
+            // Pages without the homepage logo animation: opening the menu stops page
+            // scrolling, so closing it must start scrolling again (previously it only
+            // restarted on the homepage, leaving other pages stuck after closing the menu).
+            if (!st$1) {
+              scrollManager?.start();
+              return;
+            }
             st$1 &&
               gsapWithCSS.to(st$1.animation, {
                 progress: this._savedProgress,
@@ -45328,6 +45335,7 @@
               (this.flipSetupQueued = !1),
               (this.flipLastAppliedProgress = null),
               (this.flipDebug = !1),
+              (this.flipLastResizeWidth = window.innerWidth),
               (this.flipDebugSeq = 0),
               (this.scrollManager = window.app?.scrollManager));
           }
@@ -45436,6 +45444,14 @@
               }),
               (this.flipResizeHandler = () => {
                 if (this.introPlaying) return;
+                // Phones/tablets: the browser's address bar showing/hiding while scrolling
+                // fires "resize" with only the height changing. Rebuilding the logo
+                // animation then makes the logo jump. On touch devices, only rebuild
+                // when the width actually changes (e.g. rotating the phone).
+                if (ScrollTrigger$1.isTouch === 1) {
+                  if (window.innerWidth === this.flipLastResizeWidth) return;
+                  this.flipLastResizeWidth = window.innerWidth;
+                }
                 if (
                   (this.logFlip(`resize:event`, {
                     pendingResizeRaf: !!this.flipResizeRafId,
